@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # Drachtio SIP Server
+  drachtio:
+    image: drachtio/drachtio-server:latest
+    container_name: drachtio-server
+    restart: unless-stopped
+
+    command: drachtio --contact "sip:*:5060;transport=udp" --external-ip ${PUBLIC_IP}
+
+    ports:
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+      - "9022:9022"  # Drachtio control port
+
+    networks:
+      - sipnet
+
+    environment:
+      - DRACHTIO_SECRET=cymru
+      - SOFIA_SEARCH_DOMAINS=1
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9022"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # SIP to ElevenLabs Bridge
+  sip-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sip-bridge
+    restart: unless-stopped
+
+    depends_on:
+      - drachtio
+
+    environment:
+      - DRACHTIO_HOST=drachtio
+      - DRACHTIO_PORT=9022
+      - DRACHTIO_SECRET=cymru
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}
+      - ELEVENLABS_AGENT_ID=${ELEVENLABS_AGENT_ID}
+      - PUBLIC_IP=${PUBLIC_IP}
+      - RTP_PORT=10000
+
+    ports:
+      - "10000-10100:10000-10100/udp"  # RTP ports
+
+    networks:
+      - sipnet
+
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "node"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  sipnet:
+    driver: bridge

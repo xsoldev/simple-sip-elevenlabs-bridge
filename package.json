@@ -1,0 +1,15 @@
+{
+  "name": "simple-sip-elevenlabs-bridge",
+  "version": "1.0.0",
+  "description": "Lightweight SIP to ElevenLabs bridge",
+  "main": "server.js",
+  "dependencies": {
+    "drachtio-srf": "^4.4.30",
+    "ws": "^8.14.2",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.1"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}
